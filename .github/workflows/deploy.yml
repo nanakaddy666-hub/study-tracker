@@ -2,7 +2,7 @@ name: Deploy StudyTracker (EC2 + S3)
 
 on:
   push:
-    branches: [ "main" ]
+    branches: ["main"]
 
 jobs:
   deploy_backend:
@@ -13,7 +13,7 @@ jobs:
       - name: Checkout repo
         uses: actions/checkout@v4
 
-      - name: Deploy backend to EC2 (SSH)
+      - name: Deploy backend via SSH
         uses: appleboy/ssh-action@v1.0.3
         with:
           host: ${{ secrets.EC2_HOST }}
@@ -25,7 +25,7 @@ jobs:
           script_stop: true
           script: |
             set -e
-            cd ${{ secrets.EC2_PATH }} || exit 1
+            cd ${{ secrets.EC2_PATH }}
             git pull origin main
             cd backend
             npm ci
@@ -44,11 +44,11 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: 18
 
       - name: Build frontend
-        working-directory: frontend
         run: |
+          cd frontend
           npm ci
           npm run build
 
@@ -57,8 +57,8 @@ jobs:
         with:
           aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          aws-region: ${{ secrets.AWS_REGION }}
+          aws-region: eu-west-1
 
       - name: Upload to S3
         run: |
-          aws s3 sync frontend/dist s3://${{ secrets.S3_BUCKET }} --delete
+          aws s3 sync frontend/dist s3://${{ secrets.S3_BUCKET_NAME }} --delete
