@@ -27,12 +27,12 @@ jobs:
             set -e
 
             APP_DIR="${{ secrets.EC2_PATH }}"
-            REPO="https://github.com/nanakaddy666-hub/study-tracker.git"
 
-            # If folder not cloned or broken, clone again
+            # If folder doesn't exist or is not a git repo, recreate it
             if [ ! -d "$APP_DIR/.git" ]; then
+              echo "App folder missing or not a git repo. Re-cloning..."
               rm -rf "$APP_DIR"
-              git clone "$REPO" "$APP_DIR"
+              git clone https://github.com/${{ github.repository }}.git "$APP_DIR"
             fi
 
             cd "$APP_DIR"
@@ -40,9 +40,6 @@ jobs:
 
             cd backend
             npm ci
-
-            # make sure pm2 exists
-            command -v pm2 >/dev/null 2>&1 || sudo npm i -g pm2
 
             pm2 restart backend --update-env || pm2 start index.js --name backend
             pm2 save
