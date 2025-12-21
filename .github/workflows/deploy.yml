@@ -2,7 +2,8 @@ name: Deploy StudyTracker (EC2 + S3)
 
 on:
   push:
-    branches: ["main"]
+    branches:
+      - main
 
 jobs:
   deploy_backend:
@@ -10,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout repo
+      - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Deploy backend via SSH
@@ -25,21 +26,10 @@ jobs:
           script_stop: true
           script: |
             set -e
-
-            APP_DIR="${{ secrets.EC2_PATH }}"
-
-            if [ ! -d "$APP_DIR/.git" ]; then
-              echo "App folder missing or not a git repo. Re-cloning..."
-              rm -rf "$APP_DIR"
-              git clone https://github.com/${{ github.repository }}.git "$APP_DIR"
-            fi
-
-            cd "$APP_DIR"
+            cd ${{ secrets.EC2_PATH }}
             git pull origin main
-
             cd backend
             npm ci
-
             pm2 restart backend --update-env || pm2 start index.js --name backend
             pm2 save
 
@@ -49,10 +39,10 @@ jobs:
     needs: deploy_backend
 
     steps:
-      - name: Checkout repo
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Node
+      - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 18
@@ -68,11 +58,8 @@ jobs:
         with:
           aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          aws-region: ${{ secrets.AWS_REGION }}
+          aws-region: eu-west-1
 
       - name: Upload frontend to S3
-        env:
-          S3_BUCKET: ${{ secrets.S3_BUCKET }}
         run: |
-          echo "Bucket is: $S3_BUCKET"
-          aws s3 sync frontend/dist "s3://$S3_BUCKET" --delete
+          aws s3 sync frontend/dist s3://${{ secrets.S3_BUCKET }} --delete
