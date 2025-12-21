@@ -28,7 +28,6 @@ jobs:
 
             APP_DIR="${{ secrets.EC2_PATH }}"
 
-            # If folder doesn't exist or is not a git repo, recreate it
             if [ ! -d "$APP_DIR/.git" ]; then
               echo "App folder missing or not a git repo. Re-cloning..."
               rm -rf "$APP_DIR"
@@ -72,5 +71,8 @@ jobs:
           aws-region: ${{ secrets.AWS_REGION }}
 
       - name: Upload frontend to S3
+        env:
+          S3_BUCKET: ${{ secrets.S3_BUCKET }}
         run: |
-          aws s3 sync frontend/dist s3://${{ secrets.S3_BUCKET }} --delete
+          echo "Bucket is: $S3_BUCKET"
+          aws s3 sync frontend/dist "s3://$S3_BUCKET" --delete
